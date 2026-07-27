@@ -1,0 +1,37 @@
+# Python bytecode & cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints/
+
+# Virtual Environments
+venv/
+.venv/
+env/
+.env/
+
+# IDE/Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files
+Thumbs.db
+.DS_Store
+
+# Large datasets & raw files
+data/
+*.zip
+*.rar
+*.tar.gz
+
+# Saved Model Weights (Neural Network Models)
+*.h5
+*.keras
+*.pkl
+*.pb
+*.variables/
+*.assets/

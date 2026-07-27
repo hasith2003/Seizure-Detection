@@ -53,39 +53,103 @@ Normalization & Regularization: Features Batch Normalization, Spatial Dropout, a
 
 Performance: Consistently achieves >82% accuracy across multiple patient sessions in the CHB-MIT dataset.
 
-# Dataset & Setup
+# Dataset & Master CSV Schema
 
-This project utilizes the Preprocessed CHB-MIT Scalp EEG Database available on IEEE Dataport. The dataset consists of segmented EEG data categorized into seizure and non-seizure windows.
+This project utilizes the Preprocessed CHB-MIT Scalp EEG Database.
+The master preprocessed CSV file, `chbmit_preprocessed_data.csv`, contains columns representing the 23 standard bipolar EEG channels and an `Outcome` column indicating whether a seizure occurred (1.0) or not (0.0).
 
-# Data Structure
+### EEG Channels Required in the CSVs (23 Channels)
+1. `# FP1-F7`
+2. `C3-P3`
+3. `C4-P4`
+4. `CZ-PZ`
+5. `F3-C3`
+6. `F4-C4`
+7. `F7-T7`
+8. `F8-T8`
+9. `FP1-F3`
+10. `FP2-F4`
+11. `FP2-F8`
+12. `FT10-T8`
+13. `FT9-FT10`
+14. `FZ-CZ`
+15. `P3-O1`
+16. `P4-O2`
+17. `P7-O1`
+18. `P7-T7`
+19. `P8-O2`
+20. `T7-FT9`
+21. `T7-P7`
+22. `T8-P8-0`
+23. `T8-P8-1`
 
-To keep the repository lightweight, the large raw patient data files are not hosted here.
+### Individual Patient CSV Structure
+To run the preprocessing scripts:
+- **Directory**: Put all patient CSV files inside a folder (e.g. `data/` or a custom directory).
+- **Naming Convention**: Patient files must start with the patient identifier followed by an underscore, e.g. `chb01_03_seizures.csv` or `chb01_26_noseizures.csv`.
+- **Labeling Logic**: The script automatically assigns a label of `0` if the filename contains `"no_seizures"` or `"noseizures"`. Otherwise, it assigns a label of `1` (Seizure).
+- **Channel Validation**: Any individual patient file that does not contain all 23 target channels will be skipped automatically to maintain a uniform feature dimension of 23.
 
-Included in Repo: chbmit_preprocessed_data.csv — This file contains the master metadata, channel mappings, and labels used to orchestrate the training process.
+# How to Run the Modular Scripts
 
-Not Included (Large Files): Individual patient session files (e.g., chb01_03_seizures.csv, chb10_12_noseizures.csv). These are contained within the .zip archives on the source site.
+Rather than running everything in a single large notebook, you can run the preprocessing, models, and training separately:
 
-How to Get the Data
-Visit the IEEE Dataport - Preprocessed CHB-MIT Scalp EEG Database.
+1. **Preprocess and Validate Data**:
+   You can inspect the preprocessing logic in `data_preprocessing.py`:
+   ```bash
+   python data_preprocessing.py
+   ```
 
-Download the required patient .zip files (e.g., chb01.zip, chb02.zip).
+2. **Train and Evaluate the Dual-Path Fusion Model**:
+   Run `train_dual_path.py` to train the parallel CNN-LSTM + GCN architecture:
+   ```bash
+   python train_dual_path.py --data_dir "D:\EEG\chb-mit\patientnumber_filenumber_seizureORnoseizure" --prep_csv "chbmit_preprocessed_data.csv" --epochs 50
+   ```
 
-Extract the .csv files into a local folder named data/ within the project directory.
+3. **Train and Evaluate the Sequential Hybrid Model**:
+   Run `train_sequential.py` to train the stacked CNN-LSTM -> GCN architecture:
+   ```bash
+   python train_sequential.py --data_dir "D:\EEG\chb-mit\patientnumber_filenumber_seizureORnoseizure" --prep_csv "chbmit_preprocessed_data.csv" --epochs 50
+   ```
 
-Ensure the file paths in the Jupyter notebook or scripts point to this local data/ directory.
+Each training runner script will:
+- Check for directory existence and load data windows (size 256).
+- Apply standard scaling and construct graph adjacency matrices.
+- Train the model using the best weight checkpoint (saving to `best_combined_model.h5` or `best_cnn_lstm_gcn.h5`).
+- Output loss, classification report (precision, recall, f1-score), and save a confusion matrix plot to disk (e.g. `confusion_matrix_dual_path.png` or `confusion_matrix_sequential.png`).
+
+# Reference Training Results from Jupyter Notebook
+
+Below are the official reference metrics extracted from the training outputs of `seizure.ipynb`. Use these to check that your local runs are correctly reproducing the architectures' performance.
+
+## 1. Dual-Path Combined Model (Parallel Branch GCN + CNN-LSTM)
+- **Test Loss**: `0.4995`
+- **Test Accuracy**: `0.8028` (evaluates to **82.2%** accuracy at classification threshold `0.3`)
+- **Classification Report (Threshold = 0.3)**:
+  ```text
+                precision    recall  f1-score   support
+
+    No Seizure       0.82      0.83      0.82      1316
+       Seizure       0.83      0.82      0.82      1316
+
+      accuracy                           0.82      2632
+     macro avg       0.82      0.82      0.82      2632
+  weighted avg       0.82      0.82      0.82      2632
+  ```
+
+## 2. CNN-LSTM-GCN Sequential Hybrid Model
+- **Test Loss**: `0.5299`
+- **Test Accuracy**: `0.7994` (evaluates to **81.9%** accuracy at classification threshold `0.2`)
+- **Classification Report (Threshold = 0.2)**:
+  ```text
+                precision    recall  f1-score   support
+
+    No Seizure       0.80      0.85      0.83      1316
+       Seizure       0.85      0.79      0.82      1316
+
+      accuracy                           0.82      2632
+     macro avg       0.82      0.82      0.82      2632
+  weighted avg       0.82      0.82      0.82      2632
+  ```
 
 
-
-# Getting Started
-Clone the repository:
-
-Bash
-git clone https://github.com/your-username/EEG-Seizure-Detection.git
-cd EEG-Seizure-Detection
-Install dependencies:
-
-Bash
-pip install -r requirements.txt
-Place Data: Download the session CSVs from the link above and place them in the project structure.
-
-Run the Notebook: Open seizure.ipynb to begin preprocessing and model training

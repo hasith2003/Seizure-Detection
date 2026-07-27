@@ -1,8 +1,6 @@
-os
 pandas
 numpy
 tensorflow
-sklearn
+scikit-learn
 matplotlib
 spektral
-
